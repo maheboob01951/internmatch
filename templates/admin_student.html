@@ -1,0 +1,54 @@
+{% extends "admin_base.html" %}{% block title %}{{ user.name }} | Admin{% endblock %}
+{% block content %}
+<div class="page-head">
+  <a class="small" href="{{ url_for('admin_students') }}">Back to students</a>
+  <h1 class="mt-1">{{ user.name }}</h1>
+  <p class="text-muted mb-0">{{ user.email }}</p>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <section class="panel h-100">
+      <h2 class="h5 fw-bold mb-3">Profile</h2>
+      <dl class="kv">
+        <dt>Qualification</dt><dd>{{ user.qualification or '—' }}</dd>
+        <dt>Location</dt><dd>{{ user.location or '—' }}</dd>
+        <dt>Interests</dt><dd>{{ user.interests or '—' }}</dd>
+        <dt>Joined</dt><dd>{{ user.created_at or '—' }}</dd>
+        <dt>Skills</dt>
+        <dd>{% if skills %}<span class="chips">{% for k in skills %}<span class="chip have">{{ k }}</span>{% endfor %}</span>{% else %}No skills added yet{% endif %}</dd>
+      </dl>
+      <div class="mt-3">
+        <div class="d-flex justify-content-between small fw-bold mb-1"><span>Profile complete</span><span>{{ done }}%</span></div>
+        <div class="progress-thin"><i style="width: {{ done }}%"></i></div>
+      </div>
+
+      <hr class="my-4" style="border-color: var(--line)">
+      <h3 class="h6 fw-bold">Account actions</h3>
+      <div class="d-flex flex-wrap gap-2 mt-2">
+        <form method="post" action="{{ url_for('admin_reset_password', user_id=user.id) }}" onsubmit="return confirm('Make a new temporary password for {{ user.name }}? Their old password will stop working.')">
+          <button class="btn btn-outline-brand btn-sm">Reset password</button>
+        </form>
+        <form method="post" action="{{ url_for('admin_delete_student', user_id=user.id) }}" onsubmit="return confirm('Delete {{ user.name }}\'s account? This cannot be undone.')">
+          <button class="btn btn-outline-danger btn-sm">Delete account</button>
+        </form>
+      </div>
+      <p class="small text-muted mt-2 mb-0">Reset password makes a temporary password for a student who forgot theirs.</p>
+    </section>
+  </div>
+
+  <div class="col-lg-7">
+    <section class="panel h-100">
+      <h2 class="h5 fw-bold">Best internship matches</h2>
+      <p class="text-muted small mb-3">Based on this student's skills and the open internships.</p>
+      {% for rec in top %}
+        <div class="rank-row">
+          <div><div class="t">{{ rec.item.title }}</div><div class="c">{{ rec.item.company }}{% if rec.missing and rec.matched %} · missing {{ rec.missing|join(', ') }}{% endif %}</div></div>
+          <div class="bar {{ rec.tier }}" style="--p: {{ rec.score }}" role="img" aria-label="{{ rec.score }} percent"><i></i></div>
+          <div class="v">{{ rec.score }}%</div>
+        </div>
+      {% else %}<p class="text-muted mb-0">There are no open internships.</p>{% endfor %}
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,153 @@
+{% extends "base.html" %}{% block title %}Log in | InternMatch{% endblock %}
+{% block bodyclass %}{{ 'admin-login' if role == 'admin' }}{% endblock %}
+{% block content %}
+<div class="auth auth-split">
+
+  <!-- Left: live showcase (student only) -->
+  <aside class="auth-showcase" aria-hidden="true">
+    <span class="bubble b1"></span><span class="bubble b2"></span>
+    <div class="float-chips"><span>python</span><span>figma</span><span>sql</span><span>react</span><span>excel</span></div>
+    <div style="position:relative;z-index:1">
+      <h2>Your next internship is already waiting.</h2>
+      <p class="sub">Log in to see your live match scores.</p>
+    </div>
+
+    <div>
+      <div class="demo-card" id="demoCard">
+        <div class="demo-top">
+          <div class="demo-ring" id="demoRing"><span id="demoPct">0%</span></div>
+          <div><h3 id="demoRole">Python Developer Intern</h3><p id="demoCo">CodeCraft Labs</p></div>
+          <span class="demo-label" id="demoLabel">Good</span>
+        </div>
+        <div class="demo-chips" id="demoChips"></div>
+      </div>
+      <div class="demo-dots" id="demoDots"></div>
+    </div>
+
+    <div class="tip-box"><b>💡</b><span id="tipText"></span></div>
+  </aside>
+
+  <!-- Right: form -->
+  <div class="panel">
+    <span class="login-greet" id="greet"><span class="wave">👋</span><span id="greetText">Welcome back</span></span>
+    <h1 class="h3 fw-bold" id="loginTitle">{{ 'Admin log in' if role == 'admin' else 'Student log in' }}</h1>
+    <p class="text-muted">Choose how you want to log in.</p>
+    <form method="post" class="mt-3" id="loginForm">
+      <div class="seg mb-3" role="radiogroup" aria-label="Log in as">
+        <input type="radio" id="r-student" name="role" value="student" {{ 'checked' if role != 'admin' }}><label for="r-student">Student</label>
+        <input type="radio" id="r-admin" name="role" value="admin" {{ 'checked' if role == 'admin' }}><label for="r-admin">Admin</label>
+      </div>
+      <p class="small text-muted" id="adminHint" {{ 'hidden' if role != 'admin' }}>Admin login is only for the admin account (default: admin@internmatch.demo / admin123). Students should use the Student tab.</p>
+
+      <label class="form-label" for="email">Email</label>
+      <input class="form-control mb-3" id="email" type="email" name="email" autocomplete="email" required autofocus>
+      <label class="form-label" for="password">Password</label>
+      <div class="pw-wrap mb-3"><input class="form-control" id="password" type="password" name="password" autocomplete="current-password" required><button type="button" class="pw-toggle">Show</button></div>
+      <div class="caps-warn" id="capsWarn">⇪ Caps Lock is on</div>
+      <label class="remember"><input type="checkbox" id="rememberMe"> Remember my email on this device</label>
+      <button class="btn btn-primary w-100" id="loginBtn">Log in</button>
+    </form>
+    <p class="small text-muted mt-3 mb-0">New here? <a href="{{ url_for('register') }}">Create an account</a></p>
+    <div class="login-perks login-greet-perks"><span>🎯 Match scores</span><span>📋 Tracker</span><span>⏰ Deadline alerts</span></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  /* ---- Student / Admin switch ---- */
+  document.querySelectorAll('input[name=role]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      var isAdmin = document.querySelector('input[name=role]:checked').value === 'admin';
+      document.getElementById('adminHint').hidden = !isAdmin;
+      document.body.classList.toggle('admin-login', isAdmin);
+      document.getElementById('loginTitle').textContent = isAdmin ? 'Admin log in' : 'Student log in';
+    });
+  });
+
+  /* ---- Greeting by time of day ---- */
+  (function () {
+    var h = new Date().getHours();
+    var g = h < 5 ? 'Late night, huh?' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Night owl mode';
+    document.getElementById('greetText').textContent = g + ' · welcome back';
+  })();
+
+  /* ---- Remember email ---- */
+  (function () {
+    var email = document.getElementById('email'), box = document.getElementById('rememberMe');
+    try {
+      var saved = localStorage.getItem('im-email');
+      if (saved) { email.value = saved; box.checked = true; document.getElementById('password').focus(); }
+    } catch (e) {}
+    document.getElementById('loginForm').addEventListener('submit', function () {
+      try { box.checked ? localStorage.setItem('im-email', email.value) : localStorage.removeItem('im-email'); } catch (e) {}
+      var b = document.getElementById('loginBtn'); b.classList.add('is-loading'); b.firstChild.nodeValue = 'Logging in';
+    });
+  })();
+
+  /* ---- Caps Lock warning ---- */
+  (function () {
+    var pw = document.getElementById('password'), warn = document.getElementById('capsWarn');
+    function check(e) { if (e.getModifierState) warn.classList.toggle('show', e.getModifierState('CapsLock')); }
+    pw.addEventListener('keydown', check); pw.addEventListener('keyup', check);
+    pw.addEventListener('blur', function () { warn.classList.remove('show'); });
+  })();
+
+  /* ---- Showcase: rotating demo match cards, counting ring, tips ---- */
+  (function () {
+    var demos = [
+      { role: 'Python Developer Intern', co: 'CodeCraft Labs', pct: 87, label: 'Excellent', color: 'var(--good)', have: ['python', 'sql', 'git'], need: [] },
+      { role: 'UI/UX Design Intern', co: 'Pixel & Co', pct: 67, label: 'Good', color: 'var(--warn)', have: ['figma', 'research'], need: ['prototyping'] },
+      { role: 'Data Analyst Intern', co: 'Insightly', pct: 45, label: 'Fair', color: 'var(--brand)', have: ['excel'], need: ['sql', 'tableau'] }
+    ];
+    var tips = [
+      'Add 5+ skills to your profile. Students with more skills see better matches.',
+      'Tap "I know this" on a missing skill to update your match score instantly.',
+      'Saved roles closing within 7 days are highlighted on your dashboard.',
+      'Use the Tracker to keep private notes after every interview.',
+      'Try the 🎨 button in the top bar to pick your favourite colour theme.'
+    ];
+    var card = document.getElementById('demoCard'), ring = document.getElementById('demoRing'),
+        pct = document.getElementById('demoPct'), dots = document.getElementById('demoDots'),
+        chips = document.getElementById('demoChips'), tip = document.getElementById('tipText');
+    if (!card) return;
+    var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    demos.forEach(function () { dots.appendChild(document.createElement('i')); });
+    var i = 0, ti = 0, raf;
+
+    function countTo(target) {
+      cancelAnimationFrame(raf);
+      if (reduce) { ring.style.setProperty('--p', target); pct.textContent = target + '%'; return; }
+      var start = null, dur = 900;
+      (function step(ts) {
+        if (!start) start = ts;
+        var t = Math.min((ts - start) / dur, 1), v = Math.round(target * (1 - Math.pow(1 - t, 3)));
+        ring.style.setProperty('--p', v); pct.textContent = v + '%';
+        if (t < 1) raf = requestAnimationFrame(step);
+      })(performance.now());
+    }
+    function show(n) {
+      var d = demos[n];
+      document.getElementById('demoRole').textContent = d.role;
+      document.getElementById('demoCo').textContent = d.co;
+      var lab = document.getElementById('demoLabel'); lab.textContent = d.label;
+      card.style.setProperty('--ring', d.color);
+      chips.innerHTML = '';
+      d.have.forEach(function (s) { var c = document.createElement('span'); c.className = 'chip have'; c.textContent = s; chips.appendChild(c); });
+      d.need.forEach(function (s) { var c = document.createElement('span'); c.className = 'chip need'; c.textContent = s; chips.appendChild(c); });
+      Array.prototype.forEach.call(dots.children, function (x, k) { x.classList.toggle('on', k === n); });
+      countTo(d.pct);
+    }
+    function next() {
+      card.classList.add('swap');
+      setTimeout(function () { i = (i + 1) % demos.length; show(i); card.classList.remove('swap'); }, 350);
+    }
+    function nextTip() {
+      tip.classList.add('fade');
+      setTimeout(function () { ti = (ti + 1) % tips.length; tip.textContent = tips[ti]; tip.classList.remove('fade'); }, 300);
+    }
+    show(0); tip.textContent = tips[0];
+    setInterval(next, 4200);
+    setInterval(nextTip, 6000);
+  })();
+</script>
+{% endblock %}

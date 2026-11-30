@@ -1,0 +1,87 @@
+{# One internship card. Used on Dashboard, Internships, Saved and Tracker pages. #}
+{% macro card(rec) %}
+{% set item = rec.item %}
+<article class="job tier-{{ rec.tier }}">
+  <div class="job-top">
+    <div class="ring {{ rec.tier }}" style="--p: {{ rec.score }}" role="img" aria-label="{{ rec.score }} percent match"><span>{{ rec.score }}%</span></div>
+    <div>
+      <h3>{{ item.title }}</h3>
+      <p class="company">{{ item.company }}</p>
+      <span class="match-label {{ rec.tier }}">{{ rec.label }}</span>
+    </div>
+  </div>
+
+  <div class="pills">
+    <span class="pill">{{ item.domain }}</span>
+    <span class="pill">{{ item.level }}</span>
+    <span class="pill {{ 'good' if rec.loc_match }}">{{ item.location }}{% if rec.loc_match %} · your choice{% endif %}</span>
+    <span class="pill {{ rec.deadline_tone if rec.deadline_tone != 'plain' }}">{{ rec.deadline_label }}</span>
+    {% if rec.status %}<span class="pill brand">● {{ rec.status }}</span>{% endif %}
+  </div>
+
+  <p class="desc">{{ item.description }}</p>
+
+  <div class="chips" aria-label="Required skills">
+    {% for s in rec.required %}
+      <span class="chip {{ 'have' if s in rec.matched else 'need' }}">{{ s }}</span>
+    {% endfor %}
+  </div>
+
+  {% if rec.preferred %}
+    <div class="pref-line"><span>Nice to have:</span>
+      {% for s, have in rec.preferred %}<span class="chip {{ 'have' if have else '' }}">{{ s }}</span>{% endfor %}
+    </div>
+  {% endif %}
+
+  <details class="why">
+    <summary>Why {{ rec.score }}%?</summary>
+    {% for part in rec.parts %}
+      <div class="why-row"><span>{{ part.label }}</span>
+        <div class="bar {{ 'high' if part.pct >= 60 else 'mid' if part.pct >= 40 else '' }}" style="--p: {{ part.pct }}"><i></i></div>
+        <b>{{ part.pct }}%</b></div>
+    {% endfor %}
+    <small>Required skills count most. Add interests, location and qualification to your profile to make this more accurate.</small>
+  </details>
+
+  {% if rec.missing %}
+    <div class="gap-list">
+      <p class="gap-note mb-0">{% if rec.matched %}You are missing {{ rec.missing|length }} skill{{ 's' if rec.missing|length != 1 }}.{% else %}Skills to learn:{% endif %}</p>
+      {% for s in rec.missing %}
+        <div class="gap-item">
+          <a href="https://www.youtube.com/results?search_query={{ ('learn ' ~ s ~ ' for beginners')|urlencode }}" target="_blank" rel="noopener">{{ s }} ↗</a>
+          <form method="post" action="{{ url_for('add_skill') }}"><input type="hidden" name="skill" value="{{ s }}"><button class="mini" title="Add {{ s }} to my skills">I know this</button></form>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="gap-note"><strong>You have every skill this role asks for. 🎉</strong></p>
+  {% endif %}
+
+  <div class="job-actions">
+    {% if rec.has_link and rec.deadline_tone != 'bad' %}
+      <a class="btn btn-primary btn-sm" href="{{ item.apply_url }}" target="_blank" rel="noopener">Apply now</a>
+    {% else %}
+      <button class="btn btn-primary btn-sm" disabled>{{ 'Closed' if rec.deadline_tone == 'bad' else 'Link coming soon' }}</button>
+    {% endif %}
+
+    {% if rec.status %}
+      <a class="btn btn-quiet btn-sm" href="{{ url_for('tracker') }}">Open tracker</a>
+    {% else %}
+      <form method="post" action="{{ url_for('track_internship', internship_id=item.id) }}">
+        <input type="hidden" name="status" value="Applied">
+        <button class="btn btn-quiet btn-sm" title="Add to your application tracker">Mark applied</button>
+      </form>
+    {% endif %}
+
+    {% if rec.saved %}
+      <form method="post" action="{{ url_for('unsave_internship', internship_id=item.id) }}">
+        <button class="btn btn-outline-brand btn-sm">Saved ✓</button>
+      </form>
+    {% else %}
+      <form method="post" action="{{ url_for('save_internship', internship_id=item.id) }}">
+        <button class="btn btn-quiet btn-sm">Save</button>
+      </form>
+    {% endif %}
+  </div>
+</article>
+{% endmacro %}

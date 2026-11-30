@@ -1,0 +1,76 @@
+{% extends "base.html" %}{% block title %}My profile | InternMatch{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>My profile</h1>
+  <p class="text-muted mb-0">Your skills decide your match scores, so keep them up to date.</p>
+</div>
+
+<div class="panel" style="max-width: 760px">
+  <form method="post">
+    <label class="form-label" for="skills">Your skills</label>
+    <input class="form-control" id="skills" name="skills" value="{{ user.skills or '' }}" placeholder="python, html, css, sql" autocomplete="off">
+    <div class="form-text">Separate skills with commas.</div>
+
+    <div class="chips mt-2" id="preview" aria-live="polite"></div>
+
+    <p class="small fw-bold mt-3 mb-2">Tap a skill to add it</p>
+    <div class="suggest" id="suggest">
+      {% for s in suggestions %}<button type="button" data-skill="{{ s }}">+ {{ s }}</button>{% endfor %}
+    </div>
+
+    <hr class="my-4" style="border-color: var(--line)">
+
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label" for="qualification">Qualification</label>
+        <input class="form-control" id="qualification" name="qualification" value="{{ user.qualification or '' }}" placeholder="BCA, B.Tech, MSc">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="location">Preferred location</label>
+        <input class="form-control" id="location" name="location" value="{{ user.location or '' }}" placeholder="Remote or Hyderabad">
+        <div class="form-text">Internships in this place rank higher.</div>
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="interests">Areas of interest</label>
+        <input class="form-control" id="interests" name="interests" value="{{ user.interests or '' }}" placeholder="Web development, data science">
+      </div>
+    </div>
+    <button class="btn btn-primary mt-4">Save profile</button>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  var input = document.getElementById('skills');
+  var preview = document.getElementById('preview');
+
+  function current() {
+    var seen = {}, out = [];
+    input.value.split(',').forEach(function (s) {
+      s = s.trim().toLowerCase();
+      if (s && !seen[s]) { seen[s] = true; out.push(s); }
+    });
+    return out;
+  }
+  function draw() {
+    preview.innerHTML = '';
+    current().forEach(function (s) {
+      var el = document.createElement('span');
+      el.className = 'chip have';
+      el.textContent = s;
+      preview.appendChild(el);
+    });
+  }
+  document.getElementById('suggest').addEventListener('click', function (e) {
+    var skill = e.target.getAttribute('data-skill');
+    if (!skill) return;
+    var list = current();
+    if (list.indexOf(skill) === -1) list.push(skill);
+    input.value = list.join(', ');
+    draw();
+  });
+  input.addEventListener('input', draw);
+  draw();
+</script>
+{% endblock %}

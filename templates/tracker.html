@@ -1,0 +1,55 @@
+{% extends "base.html" %}{% block title %}Tracker | InternMatch{% endblock %}
+{% block content %}
+<div class="page-head d-flex flex-wrap justify-content-between align-items-end gap-3">
+  <div>
+    <h1>Application tracker</h1>
+    <p class="text-muted mb-0">Follow every application from Applied to Offer. Notes are private to you.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('internships') }}">Find more internships</a>
+</div>
+
+{% if total == 0 %}
+  <div class="empty mb-4">
+    <h2 class="h5">Nothing tracked yet</h2>
+    <p class="text-muted">Press “Mark applied” on any internship and it will appear here.</p>
+    <a class="btn btn-primary" href="{{ url_for('internships') }}">Browse internships</a>
+  </div>
+{% endif %}
+
+<div class="board mb-4">
+  {% for st in statuses %}
+  <section class="lane s-{{ st }}">
+    <div class="col-head"><span>{{ st }}</span><span class="count">{{ columns[st]|length }}</span></div>
+    {% for r in columns[st] %}
+    <div class="tcard">
+      <h4>{{ r.title }}</h4>
+      <div class="sub">{{ r.company }} · {{ deadline_info(r.deadline)[0] }}</div>
+      <form method="post" action="{{ url_for('track_internship', internship_id=r.id) }}">
+        <select class="form-select mb-2" name="status" onchange="this.form.submit()" aria-label="Status">
+          {% for o in statuses %}<option {{ 'selected' if o == r.status }}>{{ o }}</option>{% endfor %}
+        </select>
+        <textarea class="form-control mb-2" name="notes" maxlength="500" placeholder="Notes: contact, interview date…">{{ r.notes }}</textarea>
+        <div class="d-flex gap-2">
+          <button class="btn btn-outline-brand btn-sm">Save note</button>
+        </div>
+      </form>
+      <form method="post" action="{{ url_for('untrack_internship', internship_id=r.id) }}" class="mt-2">
+        <button class="btn btn-link btn-sm text-danger p-0">Remove</button>
+      </form>
+    </div>
+    {% else %}<p class="text-muted small mb-0">Empty</p>{% endfor %}
+  </section>
+  {% endfor %}
+</div>
+
+<section class="panel">
+  <h2 class="h5 fw-bold">Saved, not applied yet</h2>
+  <p class="text-muted small mb-3">Your shortlist. Move a role into the tracker when you apply.</p>
+  {% for r in saved_rows %}
+    <div class="watch">
+      <div><div class="fw-bold">{{ r.title }}</div><div class="small text-muted">{{ r.company }} · {{ deadline_info(r.deadline)[0] }}</div></div>
+      <form method="post" action="{{ url_for('track_internship', internship_id=r.id) }}"><input type="hidden" name="status" value="Applied"><button class="btn btn-quiet btn-sm">Mark applied</button></form>
+    </div>
+  {% else %}<p class="text-muted mb-0">No saved roles waiting.</p>{% endfor %}
+</section>
+{% endblock %}

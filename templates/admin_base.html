@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block bodyclass %}admin-ui{% endblock %}
+
+{% block header %}
+{% set ep = request.endpoint %}
+<aside class="sidebar">
+  <a class="brand" href="{{ url_for('admin') }}"><span class="brand-mark">✦</span>InternMatch</a>
+  <span class="console-tag">ADMIN CONSOLE</span>
+
+  <a class="side-link {{ 'on' if ep == 'admin' }}" href="{{ url_for('admin') }}">Overview</a>
+  <a class="side-link {{ 'on' if ep in ('admin_internships', 'admin_new', 'edit_internship') }}" href="{{ url_for('admin_internships') }}">Internships</a>
+  <a class="side-link {{ 'on' if ep in ('admin_students', 'admin_student') }}" href="{{ url_for('admin_students') }}">Students</a>
+  <a class="side-link {{ 'on' if ep == 'admin_insights' }}" href="{{ url_for('admin_insights') }}">Insights</a>
+  <a class="side-link {{ 'on' if ep == 'admin_evaluation' }}" href="{{ url_for('admin_evaluation') }}">Accuracy test</a>
+  <a class="side-link {{ 'on' if ep == 'change_password' }}" href="{{ url_for('change_password') }}">Change password</a>
+
+  <div class="side-foot">
+    <div class="who">{{ session.get('name') }}<small>Signed in as admin</small></div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-light btn-sm flex-grow-1" href="{{ url_for('logout') }}">Log out</a>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Switch light or dark theme">◐</button>
+    </div>
+  </div>
+</aside>
+{% endblock %}
+
+{% block main %}
+<main class="admin-main">
+  {% include "_flashes.html" %}
+  {% block content %}{% endblock %}
+</main>
+{% endblock %}
+
+{% block footer %}{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}Saved | InternMatch{% endblock %}
+{% from "_card.html" import card %}
+{% block content %}
+<div class="page-head">
+  <h1>Saved internships</h1>
+  <p class="text-muted mb-0">Your shortlist. Remove an internship any time.</p>
+</div>
+<div class="row g-3">
+  {% for rec in cards %}<div class="col-lg-6">{{ card(rec) }}</div>
+  {% else %}
+    <div class="col-12"><div class="empty">
+      <h2 class="h5">Nothing saved yet</h2>
+      <p class="text-muted">Tap “Save for later” on any internship and it will show up here.</p>
+      <a class="btn btn-primary" href="{{ url_for('internships') }}">Browse internships</a>
+    </div></div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "admin_base.html" %}{% block title %}Students | Admin{% endblock %}
+{% block content %}
+<div class="page-head d-flex flex-wrap justify-content-between align-items-end gap-3">
+  <div>
+    <h1>Students</h1>
+    <p class="text-muted mb-0">Click a name to see the full profile.</p>
+  </div>
+  <a class="btn btn-quiet" href="{{ url_for('export_students') }}">Download CSV</a>
+</div>
+
+<div class="filter-pills">
+  <a class="{{ 'on' if show == 'all' }}" href="{{ url_for('admin_students', q=q) }}">All ({{ counts.all }})</a>
+  <a class="{{ 'on' if show == 'noskills' }}" href="{{ url_for('admin_students', q=q, show='noskills') }}">No skills added ({{ counts.noskills }})</a>
+  <a class="{{ 'on' if show == 'incomplete' }}" href="{{ url_for('admin_students', q=q, show='incomplete') }}">Profile incomplete ({{ counts.incomplete }})</a>
+</div>
+
+<form class="mb-3 d-flex gap-2" style="max-width: 520px" method="get">
+  <input type="hidden" name="show" value="{{ show }}">
+  <input class="form-control" name="q" value="{{ q }}" placeholder="Search by name or email">
+  <button class="btn btn-primary">Search</button>
+  {% if q %}<a class="btn btn-quiet" href="{{ url_for('admin_students', show=show) }}">Clear</a>{% endif %}
+</form>
+
+<div class="table-responsive panel p-2">
+  <table class="table align-middle mb-0">
+    <thead><tr><th>Name</th><th>Email</th><th>Skills</th><th style="min-width:120px">Profile</th><th>Joined</th></tr></thead>
+    <tbody>
+      {% for s in students %}
+      <tr>
+        <td><a class="fw-bold text-decoration-none" href="{{ url_for('admin_student', user_id=s.user.id) }}">{{ s.user.name }}</a></td>
+        <td>{{ s.user.email }}</td>
+        <td>{% if s.skills %}<span class="chips">{% for k in s.skills[:3] %}<span class="chip">{{ k }}</span>{% endfor %}{% if s.skills|length > 3 %}<span class="chip">+{{ s.skills|length - 3 }}</span>{% endif %}</span>{% else %}<span class="text-muted">None yet</span>{% endif %}</td>
+        <td><div class="progress-thin"><i style="width: {{ s.done }}%"></i></div><span class="small text-muted">{{ s.done }}%</span></td>
+        <td>{{ s.user.created_at or '—' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="text-center text-muted py-4">No students found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "admin_base.html" %}{% block title %}Insights | Admin{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Skill insights</h1>
+  <p class="text-muted mb-0">What internships ask for, and what students can do today. Uses {{ open_count }} open internship{{ 's' if open_count != 1 }} and {{ students }} student{{ 's' if students != 1 }}.</p>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <section class="panel h-100">
+      <h2 class="h5 fw-bold">Skills internships ask for most</h2>
+      <p class="text-muted small mb-2">Number of open internships that need each skill.</p>
+      {% for b in wanted %}
+        <div class="rank-row"><div class="t">{{ b.name }}</div><div class="bar brand" style="--p: {{ b.pct }}" role="img" aria-label="{{ b.n }}"><i></i></div><div class="v">{{ b.n }}</div></div>
+      {% else %}<p class="text-muted mb-0">No open internships yet.</p>{% endfor %}
+    </section>
+  </div>
+
+  <div class="col-lg-6">
+    <section class="panel h-100">
+      <h2 class="h5 fw-bold">Skills students have most</h2>
+      <p class="text-muted small mb-2">Number of students who listed each skill.</p>
+      {% for b in common %}
+        <div class="rank-row"><div class="t">{{ b.name }}</div><div class="bar brand" style="--p: {{ b.pct }}" role="img" aria-label="{{ b.n }}"><i></i></div><div class="v">{{ b.n }}</div></div>
+      {% else %}<p class="text-muted mb-0">No student has added skills yet.</p>{% endfor %}
+    </section>
+  </div>
+
+  <div class="col-12">
+    <section class="panel">
+      <h2 class="h5 fw-bold">Skill gaps</h2>
+      <p class="text-muted small mb-3">Skills that internships need but fewer than half of the students have. These are good topics for a workshop.</p>
+      {% if gaps %}
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead><tr><th>Skill</th><th>Internships that need it</th><th>Students who have it</th></tr></thead>
+          <tbody>
+            {% for g in gaps %}
+            <tr><td class="fw-bold">{{ g.name }}</td><td>{{ g.need }}</td><td>{{ g.have }} of {{ students }} <span class="text-muted">({{ g.pct }}%)</span></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% elif students == 0 %}
+        <p class="text-muted mb-0">No students have registered yet, so there is nothing to compare.</p>
+      {% else %}
+        <p class="text-muted mb-0">Good news. Most students already have the skills internships ask for.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="col-12">
+    <section class="panel">
+      <h2 class="h5 fw-bold">Open internships by domain</h2>
+      <p class="text-muted small mb-2">Where most of your listings are.</p>
+      {% for b in domains %}
+        <div class="rank-row"><div class="t">{{ b.name }}</div><div class="bar brand" style="--p: {{ b.pct }}" role="img" aria-label="{{ b.n }}"><i></i></div><div class="v">{{ b.n }}</div></div>
+      {% else %}<p class="text-muted mb-0">No open internships yet.</p>{% endfor %}
+    </section>
+  </div>
+</div>
+{% endblock %}

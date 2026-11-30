@@ -1,0 +1,65 @@
+{% extends "admin_base.html" %}{% block title %}Accuracy test | Admin{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Accuracy test</h1>
+  <p class="text-muted mb-0">Checks how well the match score finds the right internships for {{ r.grid|length }} demo students ({{ r.total }} student × internship pairs).</p>
+</div>
+
+<form class="filters d-flex flex-wrap align-items-end gap-3" method="get">
+  <div><label class="form-label small" for="t">A pair counts as “recommended” at this score or higher</label>
+    <select class="form-select" id="t" name="t" onchange="this.form.submit()">
+      {% for v in (40, 45, 50, 55, 60, 65, 70, 75, 80) %}<option value="{{ v }}" {{ 'selected' if v == t }}>{{ v }}%</option>{% endfor %}
+    </select></div>
+  <noscript><button class="btn btn-primary">Run</button></noscript>
+</form>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="stat"><div class="num">{{ r.accuracy }}%</div><div class="lbl">Accuracy</div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat"><div class="num">{{ r.precision }}%</div><div class="lbl">Precision</div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat"><div class="num">{{ r.recall }}%</div><div class="lbl">Recall</div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat"><div class="num">{{ r.f1 }}%</div><div class="lbl">F1 score</div></div></div>
+</div>
+
+<section class="panel mb-3">
+  <h2 class="h5 fw-bold">Results for every pair</h2>
+  <p class="text-muted small mb-3">Each cell shows the match score. <span class="pill good">green</span> = the system was right, <span class="pill bad">red</span> = wrong. A <strong>blue outline</strong> marks a role a person judged to be a good fit for that student.</p>
+  <div class="table-responsive">
+    <table class="eval-grid">
+      <thead><tr><th></th>{% for it in internships %}<th>{{ it.title.replace(' Intern', '') }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in r.grid %}
+        <tr><td>{{ row.name }}</td>
+          {% for c in row.cells %}
+            <td><div class="eval-cell {{ 'ok' if c.correct else 'no' }} {{ 'star' if c.expected }}">{{ c.score }}%<small>{{ 'recommended' if c.predicted else 'not shown' }}</small></div></td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small text-muted mt-3 mb-0">True positives {{ r.tp }} · False positives {{ r.fp }} · False negatives {{ r.fn }} · True negatives {{ r.tn }}</p>
+</section>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <section class="panel h-100">
+      <h2 class="h5 fw-bold">Which threshold works best?</h2>
+      <div class="table-responsive"><table class="table align-middle mb-0">
+        <thead><tr><th>Threshold</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th></tr></thead>
+        <tbody>{% for x in sweep %}<tr class="{{ 'fw-bold' if x.t == t }}"><td>{{ x.t }}%</td><td>{{ x.accuracy }}%</td><td>{{ x.precision }}%</td><td>{{ x.recall }}%</td><td>{{ x.f1 }}%</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </section>
+  </div>
+  <div class="col-lg-5">
+    <section class="panel h-100">
+      <h2 class="h5 fw-bold">How to read this</h2>
+      <ul class="small text-muted mb-2 ps-3">
+        <li><strong>Accuracy</strong>: share of pairs judged correctly.</li>
+        <li><strong>Precision</strong>: of the roles we recommend, how many are really a fit.</li>
+        <li><strong>Recall</strong>: of the roles that are a fit, how many we found.</li>
+      </ul>
+      <p class="small text-muted mb-0"><strong>Limits:</strong> this is a small demo set with {{ positives }} fit roles that were labelled by hand, so use it as a sanity check and for your report, not as proof of real-world accuracy.</p>
+    </section>
+  </div>
+</div>
+{% endblock %}

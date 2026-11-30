@@ -1,0 +1,66 @@
+{% extends "admin_base.html" %}{% block title %}Internships | Admin{% endblock %}
+{% block content %}
+<div class="page-head d-flex flex-wrap justify-content-between align-items-end gap-3">
+  <div>
+    <h1>Internships</h1>
+    <p class="text-muted mb-0">Add, edit or delete the listings students see.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-quiet" href="{{ url_for('export_internships') }}">Download CSV</a>
+    <a class="btn btn-primary" href="{{ url_for('admin_new') }}">Add internship</a>
+  </div>
+</div>
+
+<div class="filter-pills">
+  <a class="{{ 'on' if show == 'all' }}" href="{{ url_for('admin_internships', q=q) }}">All ({{ counts.all }})</a>
+  <a class="{{ 'on' if show == 'open' }}" href="{{ url_for('admin_internships', q=q, show='open') }}">Open ({{ counts.open }})</a>
+  <a class="{{ 'on' if show == 'closed' }}" href="{{ url_for('admin_internships', q=q, show='closed') }}">Closed ({{ counts.closed }})</a>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+  <form class="d-flex gap-2 flex-grow-1" style="max-width: 520px" method="get">
+    <input type="hidden" name="show" value="{{ show }}">
+    <input class="form-control" name="q" value="{{ q }}" placeholder="Search role, company or domain">
+    <button class="btn btn-primary">Search</button>
+    {% if q %}<a class="btn btn-quiet" href="{{ url_for('admin_internships', show=show) }}">Clear</a>{% endif %}
+  </form>
+  {% if counts.closed %}
+  <form method="post" action="{{ url_for('delete_closed') }}" onsubmit="return confirm('Delete all {{ counts.closed }} closed internships? This cannot be undone.')">
+    <button class="btn btn-outline-danger">Delete all closed</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="table-responsive panel p-2">
+  <table class="table align-middle mb-0">
+    <thead><tr><th>Role</th><th>Company</th><th>Domain</th><th>Location</th><th>Last date</th><th>Status</th><th>Interest</th><th></th></tr></thead>
+    <tbody>
+      {% for row in listings %}
+      <tr>
+        <td class="fw-bold">{{ row.item.title }}</td>
+        <td>{{ row.item.company }}</td>
+        <td>{{ row.item.domain }}</td>
+        <td>{{ row.item.location }}</td>
+        <td>{{ row.item.deadline or '—' }}</td>
+        <td><span class="pill {{ 'bad' if row.status == 'Closed' else 'good' if row.status == 'Open' }}">{{ row.status }}</span></td>
+        <td><span class="pill {{ 'brand' if row.interest }}">{{ row.interest }} student{{ 's' if row.interest != 1 }}</span></td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-quiet" href="{{ url_for('admin_candidates', internship_id=row.item.id) }}">Candidates</a>
+          {% if row.status == 'Closed' %}
+          <form class="d-inline" method="post" action="{{ url_for('reopen_internship', internship_id=row.item.id) }}">
+            <button class="btn btn-sm btn-outline-brand" title="Move the deadline 30 days from today">Reopen</button>
+          </form>
+          {% endif %}
+          <a class="btn btn-sm btn-outline-brand" href="{{ url_for('edit_internship', internship_id=row.item.id) }}">Edit</a>
+          <form class="d-inline" method="post" action="{{ url_for('delete_internship', internship_id=row.item.id) }}" onsubmit="return confirm('Delete this internship?')">
+            <button class="btn btn-sm btn-outline-danger">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="text-center text-muted py-4">No internships found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

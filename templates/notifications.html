@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block title %}Notifications | InternMatch{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Notifications</h1>
+  <p class="text-muted mb-0">Deadline reminders for roles you saved, and new internships that match you well.</p>
+</div>
+<section class="panel" style="max-width: 760px">
+  {% for n in items %}
+    <div class="note-item">
+      <div class="note-ico {{ n.tone }}">{{ n.icon }}</div>
+      <div class="flex-grow-1"><div class="fw-bold">{{ n.title }}</div><div class="small text-muted">{{ n.sub }}</div></div>
+      <a class="btn btn-quiet btn-sm" href="{{ url_for('internships', q=n.q) }}">View</a>
+    </div>
+  {% else %}
+    <div class="empty border-0 p-3"><h2 class="h5">You are all caught up 🎉</h2>
+      <p class="text-muted mb-0">Save internships to get deadline reminders. New strong matches show up here too.</p></div>
+  {% endfor %}
+</section>
+{% endblock %}

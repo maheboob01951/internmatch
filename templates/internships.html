@@ -1,0 +1,81 @@
+{% extends "base.html" %}{% block title %}Internships | InternMatch{% endblock %}
+{% from "_card.html" import card %}
+{% block content %}
+<div class="page-head">
+  <h1>Internships</h1>
+  <p class="text-muted mb-0">Only internships that are still open are shown.</p>
+</div>
+
+<form class="filters" method="get">
+  <div class="row g-2 align-items-end">
+    <div class="col-lg-2">
+      <label class="form-label small" for="q">Search</label>
+      <input class="form-control" id="q" name="q" value="{{ filters.q }}" placeholder="Role, company or skill">
+    </div>
+    <div class="col-6 col-lg-2">
+      <label class="form-label small" for="domain">Domain</label>
+      <select class="form-select" id="domain" name="domain">
+        <option value="">All</option>
+        {% for d in domains %}<option value="{{ d }}" {{ 'selected' if d == filters.domain }}>{{ d }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-lg-2">
+      <label class="form-label small" for="location">Location</label>
+      <select class="form-select" id="location" name="location">
+        <option value="">All</option>
+        {% for l in locations %}<option value="{{ l }}" {{ 'selected' if l == filters.location }}>{{ l }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-lg-2">
+      <label class="form-label small" for="level">Level</label>
+      <select class="form-select" id="level" name="level">
+        <option value="">All</option>
+        {% for l in levels %}<option value="{{ l }}" {{ 'selected' if l == filters.level }}>{{ l }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-lg-2">
+      <label class="form-label small" for="min">Min match</label>
+      <select class="form-select" id="min" name="min">
+        {% for v in (0, 25, 50, 75) %}<option value="{{ v if v else '' }}" {{ 'selected' if (filters.min or 0) == v }}>{{ 'Any' if not v else v ~ '%+' }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-lg-2">
+      <label class="form-label small" for="sort">Sort by</label>
+      <select class="form-select" id="sort" name="sort">
+        <option value="match" {{ 'selected' if filters.sort == 'match' }}>Best match</option>
+        <option value="deadline" {{ 'selected' if filters.sort == 'deadline' }}>Deadline soon</option>
+        <option value="new" {{ 'selected' if filters.sort == 'new' }}>Newest</option>
+      </select>
+    </div>
+    <div class="col-12 col-lg-auto d-grid"><button class="btn btn-primary">Apply</button></div>
+  </div>
+</form>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <span class="text-muted">{{ total }} internship{{ 's' if total != 1 }} found</span>
+  {% if has_filters %}<a href="{{ url_for('internships') }}">Clear filters</a>{% endif %}
+</div>
+
+<div class="row g-3">
+  {% for rec in cards %}<div class="col-lg-6">{{ card(rec) }}</div>
+  {% else %}
+    <div class="col-12"><div class="empty">
+      <h2 class="h5">No internships match these filters</h2>
+      <p class="text-muted">Try a shorter search or remove a filter.</p>
+      <a class="btn btn-primary" href="{{ url_for('internships') }}">Clear filters</a>
+    </div></div>
+  {% endfor %}
+</div>
+
+{% if pages > 1 %}
+<nav class="mt-4 pager" aria-label="Pages">
+  <ul class="pagination justify-content-center flex-wrap">
+    <li class="page-item {{ 'disabled' if page == 1 }}"><a class="page-link" href="{{ url_for('internships', page=page-1, **filters) }}">Previous</a></li>
+    {% for n in range(1, pages + 1) %}
+      <li class="page-item {{ 'active' if n == page }}"><a class="page-link" href="{{ url_for('internships', page=n, **filters) }}">{{ n }}</a></li>
+    {% endfor %}
+    <li class="page-item {{ 'disabled' if page == pages }}"><a class="page-link" href="{{ url_for('internships', page=page+1, **filters) }}">Next</a></li>
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}{% block title %}InternMatch | Find internships that fit you{% endblock %}
+{% block bodyclass %}home-page{% endblock %}
+{% block content %}
+<section class="hero-card">
+  <div class="row align-items-center g-5 position-relative" style="z-index:1">
+    <div class="col-lg-6">
+      <h1>Find the internship that <em>actually fits</em> your skills.</h1>
+      <p class="lead mt-3">Add what you know. InternMatch scores every internship, shows the skills you are missing, and helps you track every application in one place.</p>
+      <div class="d-flex flex-wrap gap-2 mt-4">
+        {% if session.get('user_id') %}
+          <a class="btn btn-light btn-lg" href="{{ url_for('dashboard') }}">Go to my dashboard</a>
+          <a class="btn btn-ghost btn-lg" href="{{ url_for('internships') }}">Browse internships</a>
+        {% else %}
+          <a class="btn btn-light btn-lg" href="{{ url_for('register') }}">Create my profile</a>
+          <a class="btn btn-ghost btn-lg" href="{{ url_for('login') }}">I have an account</a>
+        {% endif %}
+      </div>
+      <div class="hero-stats">
+        <div><b>{{ stats.open }}</b><span>open internships</span></div>
+        <div><b>{{ stats.domains }}</b><span>domains</span></div>
+        <div><b>{{ stats.students }}</b><span>students joined</span></div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="job tier-mid">
+        <div class="job-top">
+          <div class="ring mid" style="--p: 67"><span>67%</span></div>
+          <div><h3>Python Developer Intern</h3><p class="company">CodeCraft Labs</p></div>
+        </div>
+        <div class="chips">
+          <span class="chip have">python</span><span class="chip have">sql</span><span class="chip need">git</span>
+        </div>
+        <div class="gap-item"><span class="gap-note">Missing 1 skill:</span> <a href="#" onclick="return false">git ↗</a> <span class="mini">I know this</span></div>
+        <div class="job-actions"><span class="btn btn-primary btn-sm">Apply now</span><span class="btn btn-quiet btn-sm">Mark applied</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="mt-5">
+  <h2 class="mb-4 fw-bold">Everything you need to <span class="hp-grad">land an internship</span></h2>
+  <div class="row g-3">
+    <div class="col-md-6 col-lg-4"><div class="feature"><div class="ico ico-1">🎯</div><h3>Match score</h3><p>See exactly how well you fit each role, with matched and missing skills.</p></div></div>
+    <div class="col-md-6 col-lg-4"><div class="feature"><div class="ico ico-2">🧩</div><h3>One-tap skill gaps</h3><p>Learn a missing skill with a beginner lesson, then add it to your profile in one tap.</p></div></div>
+    <div class="col-md-6 col-lg-4"><div class="feature"><div class="ico ico-3">📋</div><h3>Application tracker</h3><p>Move roles through Applied, Interview, Offer and keep private notes.</p></div></div>
+    <div class="col-md-6 col-lg-4"><div class="feature"><div class="ico ico-4">⏰</div><h3>Deadline watch</h3><p>Saved roles that are about to close are highlighted on your dashboard.</p></div></div>
+    <div class="col-md-6 col-lg-4"><div class="feature"><div class="ico ico-5">🔎</div><h3>Smart filters</h3><p>Search by domain, place, level and minimum match, then sort by deadline.</p></div></div>
+    <div class="col-md-6 col-lg-4"><div class="feature"><div class="ico ico-6">🌙</div><h3>Light and dark</h3><p>A clean design that works on your phone, tablet and laptop.</p></div></div>
+  </div>
+</section>
+
+<section class="mt-5">
+  <h2 class="mb-4 fw-bold">How it <span class="hp-grad">works</span></h2>
+  <div class="row g-4">
+    <div class="col-md-4 step"><span class="step-num sn-1">1</span><div><h3 class="h5">Add your skills</h3><p class="text-muted mb-0">Type them in or tap suggested skills on your profile.</p></div></div>
+    <div class="col-md-4 step"><span class="step-num sn-2">2</span><div><h3 class="h5">Check your matches</h3><p class="text-muted mb-0">Your dashboard ranks internships from best fit to weakest fit.</p></div></div>
+    <div class="col-md-4 step"><span class="step-num sn-3">3</span><div><h3 class="h5">Apply and track</h3><p class="text-muted mb-0">Close the gaps, apply before the deadline and follow every application.</p></div></div>
+  </div>
+</section>
+{% endblock %}

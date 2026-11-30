@@ -1,0 +1,29 @@
+{# Shared form fields for adding and editing an internship. Needs: item, levels #}
+<div class="col-md-6"><label class="form-label" for="title">Role title</label>
+  <input class="form-control" id="title" name="title" value="{{ item.title }}" placeholder="Python Developer Intern" required></div>
+<div class="col-md-6"><label class="form-label" for="company">Company</label>
+  <input class="form-control" id="company" name="company" value="{{ item.company }}" placeholder="Example Labs" required></div>
+<div class="col-md-6"><label class="form-label" for="domain">Domain</label>
+  <input class="form-control" id="domain" name="domain" value="{{ item.domain }}" placeholder="Web Development" required></div>
+<div class="col-md-6"><label class="form-label" for="skills">Required skills</label>
+  <input class="form-control" id="skills" name="skills" value="{{ item.skills }}" placeholder="python, flask, sql" required>
+  <div class="form-text">Separate with commas.</div></div>
+<div class="col-md-6"><label class="form-label" for="preferred_skills">Preferred skills <span class="text-muted fw-normal">(nice to have)</span></label>
+  <input class="form-control" id="preferred_skills" name="preferred_skills" value="{{ item.preferred_skills or '' }}" placeholder="git, docker">
+  <div class="form-text">Optional. Adds a small bonus to the match score.</div></div>
+<div class="col-md-6"><label class="form-label" for="qualification">Accepted qualifications</label>
+  <input class="form-control" id="qualification" name="qualification" value="{{ item.qualification or '' }}" placeholder="BCA, B.Tech, MCA">
+  <div class="form-text">Optional. Leave empty if any qualification is fine.</div></div>
+<div class="col-md-4"><label class="form-label" for="location">Location</label>
+  <input class="form-control" id="location" name="location" value="{{ item.location }}" placeholder="Remote" required></div>
+<div class="col-md-4"><label class="form-label" for="level">Level</label>
+  <select class="form-select" id="level" name="level" required>
+    {% for l in levels %}<option {{ 'selected' if item.level == l }}>{{ l }}</option>{% endfor %}
+  </select></div>
+<div class="col-md-4"><label class="form-label" for="deadline">Last date to apply</label>
+  <input class="form-control" id="deadline" name="deadline" type="date" value="{{ item.deadline }}">
+  <div class="form-text">Optional. Closed internships are hidden from students.</div></div>
+<div class="col-12"><label class="form-label" for="apply_url">Apply link</label>
+  <input class="form-control" id="apply_url" name="apply_url" type="url" value="{{ item.apply_url if item.apply_url and item.apply_url != '#' else '' }}" placeholder="https://company.com/apply"></div>
+<div class="col-12"><label class="form-label" for="description">Description</label>
+  <textarea class="form-control" id="description" name="description" rows="3" placeholder="Briefly describe the role" required>{{ item.description }}</textarea></div>

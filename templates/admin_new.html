@@ -1,0 +1,16 @@
+{% extends "admin_base.html" %}{% block title %}Add internship | Admin{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Add internship</h1>
+  <p class="text-muted mb-0">Fill in the details. Students will see it right away.</p>
+</div>
+<section class="panel" style="max-width: 860px">
+  <form method="post" class="row g-3">
+    {% include "_listing_fields.html" %}
+    <div class="col-12 d-flex gap-2">
+      <button class="btn btn-primary">Add internship</button>
+      <a class="btn btn-quiet" href="{{ url_for('admin_internships') }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

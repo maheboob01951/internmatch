@@ -1,0 +1,97 @@
+{% extends "base.html" %}{% block title %}Dashboard | InternMatch{% endblock %}
+{% from "_card.html" import card %}
+{% block content %}
+<section class="welcome">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <h1>Hello, {{ user.name.split()[0] }} 👋</h1>
+      <p>{% if best >= 60 %}You have a strong match waiting. Take a look below.{% else %}Here are the internships that fit your skills best today.{% endif %}</p>
+    </div>
+    <div class="d-flex gap-2"><a class="btn btn-light" href="{{ url_for('internships') }}">Browse internships</a><a class="btn btn-quiet" href="{{ url_for('profile') }}">Edit profile</a></div>
+  </div>
+</section>
+
+{% if not user.skills %}
+  <div class="alert alert-info">
+    You have not added any skills yet, so every match shows 0%.
+    <a class="alert-link" href="{{ url_for('profile') }}">Add your skills</a> to see real matches.
+  </div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="stat"><div class="num">{{ best }}%</div><div class="lbl">Best match right now</div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat"><div class="num">{{ skill_count }}</div><div class="lbl">Skills on your profile</div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat"><div class="num">{{ open_count }}</div><div class="lbl">Open internships</div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat"><div class="num">{{ saved_count }}</div><div class="lbl">Saved by you</div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <section class="panel h-100">
+      <div class="d-flex justify-content-between align-items-center mb-1"><h2 class="h5 fw-bold mb-0">Your applications</h2><a class="small" href="{{ url_for('tracker') }}">Open tracker</a></div>
+      <p class="text-muted small mb-3">{{ applied_count }} tracked so far.</p>
+      <div class="funnel">
+        {% for st in statuses %}<div><b>{{ pipeline.get(st, 0) }}</b><span>{{ st }}</span></div>{% endfor %}
+      </div>
+    </section>
+  </div>
+  <div class="col-lg-6">
+    <section class="panel h-100">
+      <h2 class="h5 fw-bold mb-1">⏰ Closing soon</h2>
+      <p class="text-muted small mb-3">Saved roles that close within 7 days.</p>
+      {% for c in closing %}
+        <div class="watch"><div><div class="fw-bold">{{ c.item.title }}</div><div class="small text-muted">{{ c.item.company }}</div></div><span class="pill warn">{{ c.deadline_label }}</span></div>
+      {% else %}<p class="text-muted mb-0">Nothing is closing soon. Save roles to watch their deadlines.</p>{% endfor %}
+    </section>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <section class="panel h-100">
+      <h2 class="h5 fw-bold">Your top 5 matches</h2>
+      <p class="text-muted small mb-3">Longer bar means a better fit.</p>
+      {% for rec in top %}
+        <div class="rank-row">
+          <div><div class="t">{{ rec.item.title }}</div><div class="c">{{ rec.item.company }}</div></div>
+          <div class="bar {{ rec.tier }}" style="--p: {{ rec.score }}" role="img" aria-label="{{ rec.score }} percent"><i></i></div>
+          <div class="v">{{ rec.score }}%</div>
+        </div>
+      {% else %}
+        <p class="text-muted mb-0">No open internships right now.</p>
+      {% endfor %}
+    </section>
+  </div>
+
+  <div class="col-lg-5">
+    <section class="panel h-100">
+      <h2 class="h5 fw-bold">Skills worth learning next</h2>
+      <p class="text-muted small mb-3">These are missing from the most internships.</p>
+      {% for skill, n in gaps %}
+        <div class="d-flex justify-content-between align-items-center py-2 {{ 'border-top' if not loop.first }}" style="border-color: var(--line) !important">
+          <a class="fw-bold text-decoration-none" target="_blank" rel="noopener"
+             href="https://www.youtube.com/results?search_query={{ ('learn ' ~ skill ~ ' for beginners')|urlencode }}">{{ skill }} ↗</a>
+          <span class="pill">in {{ n }} internship{{ 's' if n != 1 }}</span>
+        </div>
+      {% else %}
+        <p class="text-muted mb-0">Nice. You already have every skill the open internships ask for.</p>
+      {% endfor %}
+
+      <div class="mt-4">
+        <div class="d-flex justify-content-between small fw-bold mb-1"><span>Profile complete</span><span>{{ completeness }}%</span></div>
+        <div class="progress-thin"><i style="width: {{ completeness }}%"></i></div>
+        {% if completeness < 100 %}<a class="small d-inline-block mt-2" href="{{ url_for('profile') }}">Finish your profile</a>{% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="h4 fw-bold mb-0">Recommended for you</h2>
+  <a href="{{ url_for('internships') }}">Browse all internships</a>
+</div>
+<div class="row g-3">
+  {% for rec in cards %}<div class="col-lg-6">{{ card(rec) }}</div>
+  {% else %}<div class="col-12"><div class="empty">No open internships right now. Please check again soon.</div></div>{% endfor %}
+</div>
+{% endblock %}

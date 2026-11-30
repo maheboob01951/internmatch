@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en" data-bs-theme="light" data-accent="ocean">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}InternMatch{% endblock %}</title>
+  <script>
+    /* Set the saved theme before the page paints (no flash) */
+    try {
+      var t = localStorage.getItem('im-theme') ||
+        (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-bs-theme', t);
+      document.documentElement.setAttribute('data-accent', localStorage.getItem('im-accent') || 'ocean');
+    } catch (e) {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="{% block bodyclass %}{% endblock %}{{ ' has-tabbar' if session.get('user_id') and not session.get('is_admin') }}">
+{% block header %}
+{% set ep = request.endpoint %}
+<header class="topbar">
+  <nav class="navbar navbar-expand-lg container py-2">
+    <a class="brand" href="{{ url_for('dashboard') if session.get('user_id') else url_for('home') }}"><span class="brand-mark">✦</span>InternMatch</a>
+
+    <button class="icon-btn d-lg-none ms-auto" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Open menu">☰</button>
+
+    <div class="collapse navbar-collapse justify-content-lg-end" id="menu">
+      <div class="d-flex flex-column flex-lg-row align-items-lg-center gap-1 gap-lg-2 pt-3 pt-lg-0">
+        {% if session.get('user_id') %}
+          <a class="nav-link {{ 'active' if ep == 'home' }}" href="{{ url_for('home') }}">Home</a>
+          <a class="nav-link {{ 'active' if ep == 'dashboard' }}" href="{{ url_for('dashboard') }}">Dashboard</a>
+          <a class="nav-link {{ 'active' if ep == 'internships' }}" href="{{ url_for('internships') }}">Internships</a>
+          <a class="nav-link {{ 'active' if ep == 'saved' }}" href="{{ url_for('saved') }}">Saved</a>
+          {% if not session.get('is_admin') %}<a class="nav-link {{ 'active' if ep == 'tracker' }}" href="{{ url_for('tracker') }}">Tracker</a>{% endif %}
+          {% if session.get('is_admin') %}
+            <a class="nav-link {{ 'active' if ep in ('admin', 'edit_internship', 'admin_students') }}" href="{{ url_for('admin') }}">Admin panel</a>
+          {% endif %}
+          <span class="role {{ 'admin' if session.get('is_admin') }}">{{ 'Admin' if session.get('is_admin') else 'Student' }}</span>
+          <div class="dropdown ms-lg-1">
+            <button class="btn p-0 border-0 d-flex align-items-center gap-2" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
+              <span class="avatar">{{ session.get('name', '?')[:1]|upper }}</span>
+              <span class="d-lg-none fw-bold">{{ session.get('name') }}</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li class="dropdown-header">{{ session.get('name') }}</li>
+              <li><a class="dropdown-item" href="{{ url_for('profile') }}">My profile</a></li>
+              <li><a class="dropdown-item" href="{{ url_for('change_password') }}">Change password</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item" href="{{ url_for('logout') }}">Log out</a></li>
+            </ul>
+          </div>
+          <a class="btn btn-quiet btn-sm ms-lg-1" href="{{ url_for('logout') }}">Log out</a>
+        {% else %}
+          <a class="nav-link {{ 'active' if ep == 'home' }}" href="{{ url_for('home') }}">Home</a>
+          <a class="nav-link" href="{{ url_for('login', role='admin') }}">Admin login</a>
+          <a class="nav-link" href="{{ url_for('login') }}">Student login</a>
+          <a class="btn btn-primary btn-sm ms-lg-1" href="{{ url_for('register') }}">Create profile</a>
+        {% endif %}
+        {% if session.get('user_id') and not session.get('is_admin') %}
+          <a class="icon-btn bell ms-lg-1 align-self-start" href="{{ url_for('notifications') }}" aria-label="Notifications" title="Notifications">🔔{% if notif_count %}<span class="badge-dot">{{ notif_count }}</span>{% endif %}</a>
+        {% endif %}
+        <div class="dropdown ms-lg-1 align-self-start">
+          <button class="icon-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Choose colour theme" title="Colour theme">🎨</button>
+          <div class="dropdown-menu dropdown-menu-end swatches" id="accentMenu">
+            <button type="button" data-accent="ocean"><i style="background: linear-gradient(135deg,#2563eb,#06b6d4)"></i>Ocean</button>
+            <button type="button" data-accent="violet"><i style="background: linear-gradient(135deg,#6d4aff,#b05cff)"></i>Violet</button>
+            <button type="button" data-accent="sunset"><i style="background: linear-gradient(135deg,#e8590c,#e11d78)"></i>Sunset</button>
+            <button type="button" data-accent="forest"><i style="background: linear-gradient(135deg,#15803d,#65a30d)"></i>Forest</button>
+          </div>
+        </div>
+        <button class="icon-btn ms-lg-1 align-self-start" id="themeBtn" type="button" aria-label="Switch light or dark theme">◐</button>
+      </div>
+    </div>
+  </nav>
+</header>
+{% endblock %}
+
+{% block main %}
+<main class="container py-4">
+  {% include "_flashes.html" %}
+  {% block content %}{% endblock %}
+</main>
+{% endblock %}
+
+{% block footer %}
+<footer class="container py-4 text-center small">
+  InternMatch · Find internships that fit your skills
+</footer>
+{% endblock %}
+
+{% if session.get('user_id') and not session.get('is_admin') %}
+{% set ep2 = request.endpoint %}
+<nav class="tabbar" aria-label="Main">
+  <a class="{{ 'on' if ep2 == 'dashboard' }}" href="{{ url_for('dashboard') }}"><span>🏠</span>Home</a>
+  <a class="{{ 'on' if ep2 == 'internships' }}" href="{{ url_for('internships') }}"><span>🔎</span>Browse</a>
+  <a class="{{ 'on' if ep2 == 'saved' }}" href="{{ url_for('saved') }}"><span>🔖</span>Saved</a>
+  <a class="{{ 'on' if ep2 == 'tracker' }}" href="{{ url_for('tracker') }}"><span>📋</span>Tracker</a>
+  <a class="{{ 'on' if ep2 == 'profile' }}" href="{{ url_for('profile') }}"><span>👤</span>Profile</a>
+</nav>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  document.getElementById('themeBtn').addEventListener('click', function () {
+    var root = document.documentElement;
+    var next = root.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-bs-theme', next);
+    try { localStorage.setItem('im-theme', next); } catch (e) {}
+  });
+</script>
+<script>
+  /* Colour theme picker */
+  (function () {
+    var menu = document.getElementById('accentMenu');
+    if (!menu) return;
+    function mark() {
+      var cur = document.documentElement.getAttribute('data-accent') || 'ocean';
+      menu.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x.dataset.accent === cur); });
+    }
+    menu.addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-accent]');
+      if (!btn) return;
+      document.documentElement.setAttribute('data-accent', btn.dataset.accent);
+      try { localStorage.setItem('im-accent', btn.dataset.accent); } catch (err) {}
+      mark();
+    });
+    mark();
+  })();
+  /* Alerts fade away by themselves after 6 seconds */
+  setTimeout(function () {
+    document.querySelectorAll('.alert-dismissible').forEach(function (a) {
+      if (window.bootstrap) bootstrap.Alert.getOrCreateInstance(a).close();
+    });
+  }, 6000);
+  /* Show / hide password buttons */
+  document.querySelectorAll('.pw-toggle').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var f = b.parentElement.querySelector('input');
+      var show = f.type === 'password';
+      f.type = show ? 'text' : 'password';
+      b.textContent = show ? 'Hide' : 'Show';
+    });
+  });
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
