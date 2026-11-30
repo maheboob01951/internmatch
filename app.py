@@ -639,11 +639,11 @@ def web_manifest():
         "display": "standalone",
         "background_color": "#241a6b",     # splash screen colour (matches the new logo's navy-purple)
         "theme_color": "#2563eb",          # browser bar colour (the app's brand blue)
-        "icons": [
-            {"src": url_for("static", filename="icons/icon-192.png", v=2), "sizes": "192x192", "type": "image/png", "purpose": "any"},
-            {"src": url_for("static", filename="icons/icon-512.png", v=2), "sizes": "512x512", "type": "image/png", "purpose": "any"},
-            {"src": url_for("static", filename="icons/icon-maskable-512.png", v=2), "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
-        ],
+"icons": [
+          {"src": url_for("static", filename="icons/icon-192.png", v=3), "sizes": "192x192", "type": "image/png", "purpose": "any"},
+          {"src": url_for("static", filename="icons/icon-512.png", v=3), "sizes": "512x512", "type": "image/png", "purpose": "any"},
+          {"src": url_for("static", filename="icons/icon-maskable-512.png", v=3), "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+      ],
     }
     resp = Response(json.dumps(manifest, indent=2), mimetype="application/manifest+json")
     resp.headers["Cache-Control"] = "public, max-age=3600"
