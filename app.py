@@ -1,9 +1,7 @@
-from flask import (Flask, render_template, request, redirect, url_for,
-<<<<<<< HEAD
-                   session, flash, abort, Response, send_from_directory)
-=======
-                   session, flash, abort, Response, send_from_directory, g, has_app_context)
->>>>>>> 6b727c8 (logo fixed & username and password fixed)
+from flask import (
+    Flask, render_template, request, redirect, url_for,
+    session, flash, abort, Response, send_from_directory, g, has_app_context
+)
 from werkzeug.security import generate_password_hash, check_password_hash
 import csv
 import io
@@ -26,9 +24,6 @@ app.config.update(
     SESSION_COOKIE_SAMESITE="Lax",                         # stops other sites from posting as the logged-in user
     SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER")),   # Render sets RENDER=true and serves over HTTPS
 )
-<<<<<<< HEAD
-DB_PATH = Path(__file__).with_name("internmatch.db")
-=======
 BUNDLED_DB = Path(__file__).with_name("internmatch.db")
 # Where the database file lives. By default it sits next to app.py, which is fine on your own
 # computer. On a host whose disk is wiped on every deploy/restart (e.g. Render free plan),
@@ -59,7 +54,6 @@ if USE_PG:
 else:
     DB_ERROR = sqlite3.Error
     DB_INTEGRITY_ERROR = sqlite3.IntegrityError
->>>>>>> 6b727c8 (logo fixed & username and password fixed)
 
 ADMIN_EMAIL = "admin@internmatch.demo"   # the admin account is created automatically
 ADMIN_NAME = "Admin"
@@ -282,7 +276,7 @@ def init_db():
             for statement in PG_SCHEMA:
                 db.execute(statement)
         else:
-          db.executescript("""
+            db.executescript("""
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
@@ -643,21 +637,12 @@ def web_manifest():
         "start_url": "/",
         "scope": "/",
         "display": "standalone",
-<<<<<<< HEAD
-        "background_color": "#f2f8ff",     # splash screen colour (the app's light background)
-        "theme_color": "#2563eb",          # browser bar colour (the app's brand blue)
-        "icons": [
-            {"src": url_for("static", filename="icons/icon-192.png"), "sizes": "192x192", "type": "image/png", "purpose": "any"},
-            {"src": url_for("static", filename="icons/icon-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "any"},
-            {"src": url_for("static", filename="icons/icon-maskable-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
-=======
         "background_color": "#241a6b",     # splash screen colour (matches the new logo's navy-purple)
         "theme_color": "#2563eb",          # browser bar colour (the app's brand blue)
         "icons": [
             {"src": url_for("static", filename="icons/icon-192.png", v=2), "sizes": "192x192", "type": "image/png", "purpose": "any"},
             {"src": url_for("static", filename="icons/icon-512.png", v=2), "sizes": "512x512", "type": "image/png", "purpose": "any"},
             {"src": url_for("static", filename="icons/icon-maskable-512.png", v=2), "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
->>>>>>> 6b727c8 (logo fixed & username and password fixed)
         ],
     }
     resp = Response(json.dumps(manifest, indent=2), mimetype="application/manifest+json")
