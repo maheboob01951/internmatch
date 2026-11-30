@@ -28,7 +28,7 @@
 <div class="row g-3 mb-4">
   <div class="col-lg-6">
     <section class="panel h-100">
-      <div class="d-flex justify-content-between align-items-center mb-1"><h2 class="h5 fw-bold mb-0">Your applications</h2><a class="small" href="{{ url_for('tracker') }}">Open tracker</a></div>
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1"><h2 class="h5 fw-bold mb-0">Your applications</h2><a class="small" href="{{ url_for('tracker') }}">Open tracker</a></div>
       <p class="text-muted small mb-3">{{ applied_count }} tracked so far.</p>
       <div class="funnel">
         {% for st in statuses %}<div><b>{{ pipeline.get(st, 0) }}</b><span>{{ st }}</span></div>{% endfor %}
@@ -86,7 +86,7 @@
   </div>
 </div>
 
-<div class="d-flex justify-content-between align-items-center mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <h2 class="h4 fw-bold mb-0">Recommended for you</h2>
   <a href="{{ url_for('internships') }}">Browse all internships</a>
 </div>

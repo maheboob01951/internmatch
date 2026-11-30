@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icons.html" import ico %}
 {% block bodyclass %}admin-ui{% endblock %}
 
 {% block header %}
@@ -18,7 +19,7 @@
     <div class="who">{{ session.get('name') }}<small>Signed in as admin</small></div>
     <div class="d-flex gap-2">
       <a class="btn btn-light btn-sm flex-grow-1" href="{{ url_for('logout') }}">Log out</a>
-      <button class="icon-btn" id="themeBtn" type="button" aria-label="Switch light or dark theme">◐</button>
+      <button class="icon-btn" data-theme-toggle type="button" aria-label="Switch light or dark theme" title="Light / dark">{{ ico('sun') }}{{ ico('moon') }}</button>
     </div>
   </div>
 </aside>

@@ -49,7 +49,7 @@
       {% for s in rec.missing %}
         <div class="gap-item">
           <a href="https://www.youtube.com/results?search_query={{ ('learn ' ~ s ~ ' for beginners')|urlencode }}" target="_blank" rel="noopener">{{ s }} ↗</a>
-          <form method="post" action="{{ url_for('add_skill') }}"><input type="hidden" name="skill" value="{{ s }}"><button class="mini" title="Add {{ s }} to my skills">I know this</button></form>
+          <form method="post" action="{{ url_for('add_skill') }}" data-inplace><input type="hidden" name="skill" value="{{ s }}"><button class="mini" title="Add {{ s }} to my skills">I know this</button></form>
         </div>
       {% endfor %}
     </div>
@@ -67,18 +67,18 @@
     {% if rec.status %}
       <a class="btn btn-quiet btn-sm" href="{{ url_for('tracker') }}">Open tracker</a>
     {% else %}
-      <form method="post" action="{{ url_for('track_internship', internship_id=item.id) }}">
+      <form method="post" action="{{ url_for('track_internship', internship_id=item.id) }}" data-inplace>
         <input type="hidden" name="status" value="Applied">
         <button class="btn btn-quiet btn-sm" title="Add to your application tracker">Mark applied</button>
       </form>
     {% endif %}
 
     {% if rec.saved %}
-      <form method="post" action="{{ url_for('unsave_internship', internship_id=item.id) }}">
+      <form method="post" action="{{ url_for('unsave_internship', internship_id=item.id) }}" data-inplace>
         <button class="btn btn-outline-brand btn-sm">Saved ✓</button>
       </form>
     {% else %}
-      <form method="post" action="{{ url_for('save_internship', internship_id=item.id) }}">
+      <form method="post" action="{{ url_for('save_internship', internship_id=item.id) }}" data-inplace>
         <button class="btn btn-quiet btn-sm">Save</button>
       </form>
     {% endif %}

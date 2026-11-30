@@ -24,8 +24,8 @@
     <div class="tcard">
       <h4>{{ r.title }}</h4>
       <div class="sub">{{ r.company }} · {{ deadline_info(r.deadline)[0] }}</div>
-      <form method="post" action="{{ url_for('track_internship', internship_id=r.id) }}">
-        <select class="form-select mb-2" name="status" onchange="this.form.submit()" aria-label="Status">
+      <form method="post" action="{{ url_for('track_internship', internship_id=r.id) }}" data-inplace>
+        <select class="form-select mb-2" name="status" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()" aria-label="Status">
           {% for o in statuses %}<option {{ 'selected' if o == r.status }}>{{ o }}</option>{% endfor %}
         </select>
         <textarea class="form-control mb-2" name="notes" maxlength="500" placeholder="Notes: contact, interview date…">{{ r.notes }}</textarea>
@@ -33,7 +33,7 @@
           <button class="btn btn-outline-brand btn-sm">Save note</button>
         </div>
       </form>
-      <form method="post" action="{{ url_for('untrack_internship', internship_id=r.id) }}" class="mt-2">
+      <form method="post" action="{{ url_for('untrack_internship', internship_id=r.id) }}" class="mt-2" data-inplace>
         <button class="btn btn-link btn-sm text-danger p-0">Remove</button>
       </form>
     </div>
@@ -48,7 +48,7 @@
   {% for r in saved_rows %}
     <div class="watch">
       <div><div class="fw-bold">{{ r.title }}</div><div class="small text-muted">{{ r.company }} · {{ deadline_info(r.deadline)[0] }}</div></div>
-      <form method="post" action="{{ url_for('track_internship', internship_id=r.id) }}"><input type="hidden" name="status" value="Applied"><button class="btn btn-quiet btn-sm">Mark applied</button></form>
+      <form method="post" action="{{ url_for('track_internship', internship_id=r.id) }}" data-inplace><input type="hidden" name="status" value="Applied"><button class="btn btn-quiet btn-sm">Mark applied</button></form>
     </div>
   {% else %}<p class="text-muted mb-0">No saved roles waiting.</p>{% endfor %}
 </section>

@@ -1,8 +1,9 @@
 from flask import (Flask, render_template, request, redirect, url_for,
-                   session, flash, abort, Response)
+                   session, flash, abort, Response, send_from_directory)
 from werkzeug.security import generate_password_hash, check_password_hash
 import csv
 import io
+import json
 import os
 import re
 import secrets
@@ -14,7 +15,13 @@ from functools import wraps
 from pathlib import Path
 
 app = Flask(__name__)
-app.secret_key = "change-this-secret-key-before-deployment"
+# On Render (or any host) set a SECRET_KEY environment variable. The fallback is only for local use.
+app.secret_key = os.environ.get("SECRET_KEY", "change-this-secret-key-before-deployment")
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",                         # stops other sites from posting as the logged-in user
+    SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER")),   # Render sets RENDER=true and serves over HTTPS
+)
 DB_PATH = Path(__file__).with_name("internmatch.db")
 
 ADMIN_EMAIL = "admin@internmatch.demo"   # the admin account is created automatically
@@ -165,6 +172,16 @@ init_db()
 
 
 # ---------------------------------------------------------------- helpers
+def back(default_endpoint):
+    """Go back to the page the form was sent from, but only if it is on this same site."""
+    ref = request.referrer
+    if ref:
+        from urllib.parse import urlparse
+        if urlparse(ref).netloc == request.host:
+            return redirect(ref)
+    return redirect(url_for(default_endpoint))
+
+
 def login_required(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
@@ -408,6 +425,41 @@ def read_listing_form():
 
 
 # ---------------------------------------------------------------- public pages
+# ---------------------------------------------------------------- installable app (PWA)
+# These two routes are public (no login needed) so Chrome can read them before anyone signs in.
+@app.route("/manifest.json")
+def web_manifest():
+    """Web App Manifest: tells Android Chrome the name, icons and colours for "Install app"."""
+    manifest = {
+        "id": "/",
+        "name": "InternMatch",
+        "short_name": "InternMatch",
+        "description": "Find internships that fit your skills. Match scores, skill gaps and an application tracker.",
+        "start_url": "/",
+        "scope": "/",
+        "display": "standalone",
+        "background_color": "#f2f8ff",     # splash screen colour (the app's light background)
+        "theme_color": "#2563eb",          # browser bar colour (the app's brand blue)
+        "icons": [
+            {"src": url_for("static", filename="icons/icon-192.png"), "sizes": "192x192", "type": "image/png", "purpose": "any"},
+            {"src": url_for("static", filename="icons/icon-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "any"},
+            {"src": url_for("static", filename="icons/icon-maskable-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+        ],
+    }
+    resp = Response(json.dumps(manifest, indent=2), mimetype="application/manifest+json")
+    resp.headers["Cache-Control"] = "public, max-age=3600"
+    return resp
+
+
+@app.route("/sw.js")
+def service_worker():
+    """Served from the site root so it can control every page. Never cached, so updates apply at once."""
+    resp = send_from_directory(app.static_folder, "sw.js", mimetype="application/javascript")
+    resp.headers["Cache-Control"] = "no-cache"
+    resp.headers["Service-Worker-Allowed"] = "/"
+    return resp
+
+
 @app.route("/")
 def home():
     if session.get("is_admin"):
@@ -619,7 +671,7 @@ def save_internship(internship_id):
             db.execute("INSERT OR IGNORE INTO saved (user_id, internship_id) VALUES (?, ?)",
                        (session["user_id"], internship_id))
     flash("Saved. You can find it on your Saved page.", "success")
-    return redirect(request.referrer or url_for("dashboard"))
+    return back("dashboard")
 
 
 @app.route("/unsave/<int:internship_id>", methods=["POST"])
@@ -629,7 +681,7 @@ def unsave_internship(internship_id):
         db.execute("DELETE FROM saved WHERE user_id=? AND internship_id=?",
                    (session["user_id"], internship_id))
     flash("Removed from your saved list.", "info")
-    return redirect(request.referrer or url_for("saved"))
+    return back("saved")
 
 
 @app.route("/saved")
@@ -684,7 +736,7 @@ def track_internship(internship_id):
             db.execute("UPDATE applications SET notes=? WHERE user_id=? AND internship_id=?",
                        (notes.strip()[:500], session["user_id"], internship_id))
     flash(f"Marked as {status.lower()}. Track it on your Tracker page.", "success")
-    return redirect(request.referrer or url_for("tracker"))
+    return back("tracker")
 
 
 @app.route("/track/<int:internship_id>/remove", methods=["POST"])
@@ -694,7 +746,7 @@ def untrack_internship(internship_id):
         db.execute("DELETE FROM applications WHERE user_id=? AND internship_id=?",
                    (session["user_id"], internship_id))
     flash("Removed from your tracker.", "info")
-    return redirect(request.referrer or url_for("tracker"))
+    return back("tracker")
 
 
 @app.route("/skills/add", methods=["POST"])
@@ -710,7 +762,7 @@ def add_skill():
                 db.execute("UPDATE users SET skills=? WHERE id=?",
                            (", ".join(skills), session["user_id"]))
         flash(f"Added “{new}” to your skills. Your match scores are updated.", "success")
-    return redirect(request.referrer or url_for("profile"))
+    return back("profile")
 
 
 # ---- notifications (deadline reminders + new strong matches)
@@ -923,7 +975,7 @@ def reopen_internship(internship_id):
     with get_db() as db:
         db.execute("UPDATE internships SET deadline=? WHERE id=?", (new_deadline, internship_id))
     flash(f"Deadline moved to {new_deadline}. Students can see it again.", "success")
-    return redirect(request.referrer or url_for("admin_internships"))
+    return back("admin_internships")
 
 
 @app.route("/admin/delete/<int:internship_id>", methods=["POST"])
