@@ -1,5 +1,9 @@
 from flask import (Flask, render_template, request, redirect, url_for,
+<<<<<<< HEAD
                    session, flash, abort, Response, send_from_directory)
+=======
+                   session, flash, abort, Response, send_from_directory, g, has_app_context)
+>>>>>>> 6b727c8 (logo fixed & username and password fixed)
 from werkzeug.security import generate_password_hash, check_password_hash
 import csv
 import io
@@ -22,7 +26,40 @@ app.config.update(
     SESSION_COOKIE_SAMESITE="Lax",                         # stops other sites from posting as the logged-in user
     SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER")),   # Render sets RENDER=true and serves over HTTPS
 )
+<<<<<<< HEAD
 DB_PATH = Path(__file__).with_name("internmatch.db")
+=======
+BUNDLED_DB = Path(__file__).with_name("internmatch.db")
+# Where the database file lives. By default it sits next to app.py, which is fine on your own
+# computer. On a host whose disk is wiped on every deploy/restart (e.g. Render free plan),
+# every account created after the last deploy would disappear. To keep accounts safe, attach a
+# persistent disk and set the DATABASE_PATH environment variable to a file on it,
+# for example /var/data/internmatch.db
+DB_PATH = Path(os.environ.get("DATABASE_PATH") or BUNDLED_DB)
+if DB_PATH != BUNDLED_DB and not DB_PATH.exists():
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    if BUNDLED_DB.exists():                       # first start only: copy the bundled data across once
+        import shutil
+        shutil.copyfile(BUNDLED_DB, DB_PATH)
+
+# PERMANENT storage (free): set the DATABASE_URL environment variable to a Postgres connection
+# string (for example from a free Neon database). Accounts, saved internships and the tracker
+# are then kept in that database and survive every restart and redeploy.
+# Without DATABASE_URL the app uses the SQLite file above, exactly as before.
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+USE_PG = bool(DATABASE_URL)
+if USE_PG:
+    try:
+        import psycopg2
+    except ImportError as exc:                    # pragma: no cover
+        raise RuntimeError("DATABASE_URL is set, so psycopg2-binary must be installed "
+                           "(pip install -r requirements.txt)") from exc
+    DB_ERROR = (sqlite3.Error, psycopg2.Error)
+    DB_INTEGRITY_ERROR = (sqlite3.IntegrityError, psycopg2.IntegrityError)
+else:
+    DB_ERROR = sqlite3.Error
+    DB_INTEGRITY_ERROR = sqlite3.IntegrityError
+>>>>>>> 6b727c8 (logo fixed & username and password fixed)
 
 ADMIN_EMAIL = "admin@internmatch.demo"   # the admin account is created automatically
 ADMIN_NAME = "Admin"
@@ -42,14 +79,124 @@ STOP_WORDS = {"and", "the", "for", "with", "intern", "internship", "development"
 
 
 # ---------------------------------------------------------------- database
+class PgRow:
+    """A result row that works like sqlite3.Row: row["name"], row[0], row.keys(), dict(row)."""
+    __slots__ = ("_idx", "_vals")
+
+    def __init__(self, idx, vals):
+        self._idx, self._vals = idx, tuple(vals)
+
+    def __getitem__(self, key):
+        return self._vals[self._idx[key]] if isinstance(key, str) else self._vals[key]
+
+    def keys(self):
+        return list(self._idx)
+
+    def __iter__(self):
+        return iter(self._vals)
+
+    def __len__(self):
+        return len(self._vals)
+
+
+class PgResult:
+    def __init__(self, rows):
+        self._rows, self._pos = rows, 0
+
+    def fetchone(self):
+        if self._pos < len(self._rows):
+            self._pos += 1
+            return self._rows[self._pos - 1]
+        return None
+
+    def fetchall(self):
+        rest, self._pos = self._rows[self._pos:], len(self._rows)
+        return rest
+
+    def __iter__(self):
+        return iter(self.fetchall())
+
+
+_INSERT_OR_IGNORE = re.compile(r"\bINSERT\s+OR\s+IGNORE\s+INTO\b", re.I)
+
+
+def to_postgres_sql(sql, params):
+    """The app's queries are written for SQLite; this turns them into Postgres form."""
+    if _INSERT_OR_IGNORE.search(sql):
+        sql = _INSERT_OR_IGNORE.sub("INSERT INTO", sql).rstrip().rstrip(";") + " ON CONFLICT DO NOTHING"
+    sql = sql.replace("%", "%%")                              # a literal % must be doubled for psycopg2
+    sql = re.sub(r"\bLIKE\b", "ILIKE", sql, flags=re.I)        # SQLite's LIKE ignores case, Postgres' does not
+    if isinstance(params, dict):
+        sql = re.sub(r":([A-Za-z_]\w*)", r"%(\1)s", sql)       # :name  ->  %(name)s
+    else:
+        sql = sql.replace("?", "%s")                          # ?  ->  %s
+    return sql, params
+
+
+class PgDB:
+    """Small wrapper so the rest of the app can keep using `with get_db() as db: db.execute(...)`."""
+
+    def __init__(self, dsn, shared=False):
+        self.conn = psycopg2.connect(dsn, connect_timeout=10)
+        self.shared = shared          # shared = one connection reused for the whole web request
+
+    def execute(self, sql, params=()):
+        sql, params = to_postgres_sql(sql, params)
+        cur = self.conn.cursor()
+        try:
+            cur.execute(sql, params)
+            if cur.description:
+                idx = {d[0]: i for i, d in enumerate(cur.description)}
+                return PgResult([PgRow(idx, r) for r in cur.fetchall()])
+            return PgResult([])
+        finally:
+            cur.close()
+
+    def executemany(self, sql, seq):
+        sql, _ = to_postgres_sql(sql, ())
+        cur = self.conn.cursor()
+        try:
+            cur.executemany(sql, list(seq))
+        finally:
+            cur.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        try:
+            self.conn.rollback() if exc_type else self.conn.commit()
+        finally:
+            if not self.shared:
+                self.conn.close()
+        return False
+
+
 def get_db():
+    if USE_PG:
+        if has_app_context():          # inside a web request: open the connection once and reuse it
+            db = g.get("_pg")
+            if db is None or db.conn.closed:
+                db = g._pg = PgDB(DATABASE_URL, shared=True)
+            return db
+        return PgDB(DATABASE_URL)      # start-up work outside a request
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     return conn
 
 
+@app.teardown_appcontext
+def close_shared_db(exc=None):
+    db = g.pop("_pg", None)
+    if db is not None and not db.conn.closed:
+        db.conn.close()
+
+
 def add_column_if_missing(db, table, column, definition):
     """Lets an older internmatch.db keep working after we add new columns."""
+    if USE_PG:
+        db.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {definition}")
+        return
     columns = [r["name"] for r in db.execute(f"PRAGMA table_info({table})")]
     if column not in columns:
         db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
@@ -77,9 +224,65 @@ def ensure_admin(db):
                        (generate_password_hash(env_password), row["id"]))
 
 
+PG_SCHEMA = [
+    """CREATE TABLE IF NOT EXISTS users (
+        id SERIAL PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, password TEXT NOT NULL,
+        qualification TEXT DEFAULT '', skills TEXT DEFAULT '', interests TEXT DEFAULT '',
+        location TEXT DEFAULT '', is_admin INTEGER DEFAULT 0, created_at TEXT DEFAULT '')""",
+    """CREATE TABLE IF NOT EXISTS internships (
+        id SERIAL PRIMARY KEY, title TEXT NOT NULL, company TEXT NOT NULL, domain TEXT NOT NULL,
+        skills TEXT NOT NULL, location TEXT NOT NULL, level TEXT NOT NULL, description TEXT NOT NULL,
+        apply_url TEXT DEFAULT '#', deadline TEXT DEFAULT '', preferred_skills TEXT DEFAULT '',
+        qualification TEXT DEFAULT '')""",
+    """CREATE TABLE IF NOT EXISTS saved (
+        user_id INTEGER NOT NULL REFERENCES users(id), internship_id INTEGER NOT NULL REFERENCES internships(id),
+        UNIQUE(user_id, internship_id))""",
+    """CREATE TABLE IF NOT EXISTS applications (
+        user_id INTEGER NOT NULL, internship_id INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'Applied',
+        notes TEXT DEFAULT '', updated_at TEXT DEFAULT '', UNIQUE(user_id, internship_id))""",
+]
+
+
+def import_bundled_sqlite(db):
+    """First start on a brand-new Postgres database only: bring over the accounts and data that are
+    in the bundled internmatch.db, so nobody has to register again. Never runs once data exists."""
+    if not BUNDLED_DB.exists():
+        return
+    if db.execute("SELECT COUNT(*) FROM users").fetchone()[0] or \
+       db.execute("SELECT COUNT(*) FROM internships").fetchone()[0]:
+        return
+    src = sqlite3.connect(BUNDLED_DB)
+    src.row_factory = sqlite3.Row
+    try:
+        for table in ("users", "internships", "saved", "applications"):
+            try:
+                rows = src.execute(f"SELECT * FROM {table}").fetchall()
+            except sqlite3.Error:
+                continue
+            if not rows:
+                continue
+            target = {r[0] for r in db.execute(
+                "SELECT column_name FROM information_schema.columns "
+                "WHERE table_name = ? AND table_schema = current_schema()", (table,))}
+            cols = [c for c in rows[0].keys() if c in target]
+            db.executemany(
+                f"INSERT INTO {table} ({', '.join(cols)}) VALUES ({', '.join('?' for _ in cols)})",
+                [tuple(r[c] for c in cols) for r in rows])
+        for table in ("users", "internships"):          # next new id must come after the imported ones
+            db.execute(f"SELECT setval(pg_get_serial_sequence('{table}', 'id'), "
+                       f"(SELECT COALESCE(MAX(id), 0) + 1 FROM {table}), false)")
+    finally:
+        src.close()
+
+
 def init_db():
     with get_db() as db:
-        db.executescript("""
+        if USE_PG:
+            db.execute("SELECT pg_advisory_xact_lock(472911)")    # several workers may start together
+            for statement in PG_SCHEMA:
+                db.execute(statement)
+        else:
+          db.executescript("""
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL,
@@ -129,6 +332,8 @@ def init_db():
         add_column_if_missing(db, "internships", "preferred_skills", "TEXT DEFAULT ''")
         add_column_if_missing(db, "internships", "qualification", "TEXT DEFAULT ''")
         add_column_if_missing(db, "users", "seen_internship_id", "INTEGER")
+        if USE_PG:
+            import_bundled_sqlite(db)
         ensure_admin(db)
 
         count = db.execute("SELECT COUNT(*) FROM internships").fetchone()[0]
@@ -438,12 +643,21 @@ def web_manifest():
         "start_url": "/",
         "scope": "/",
         "display": "standalone",
+<<<<<<< HEAD
         "background_color": "#f2f8ff",     # splash screen colour (the app's light background)
         "theme_color": "#2563eb",          # browser bar colour (the app's brand blue)
         "icons": [
             {"src": url_for("static", filename="icons/icon-192.png"), "sizes": "192x192", "type": "image/png", "purpose": "any"},
             {"src": url_for("static", filename="icons/icon-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "any"},
             {"src": url_for("static", filename="icons/icon-maskable-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+=======
+        "background_color": "#241a6b",     # splash screen colour (matches the new logo's navy-purple)
+        "theme_color": "#2563eb",          # browser bar colour (the app's brand blue)
+        "icons": [
+            {"src": url_for("static", filename="icons/icon-192.png", v=2), "sizes": "192x192", "type": "image/png", "purpose": "any"},
+            {"src": url_for("static", filename="icons/icon-512.png", v=2), "sizes": "512x512", "type": "image/png", "purpose": "any"},
+            {"src": url_for("static", filename="icons/icon-maskable-512.png", v=2), "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+>>>>>>> 6b727c8 (logo fixed & username and password fixed)
         ],
     }
     resp = Response(json.dumps(manifest, indent=2), mimetype="application/manifest+json")
@@ -493,7 +707,7 @@ def register():
                      0, date.today().isoformat()))
             flash("Account created. Please log in.", "success")
             return redirect(url_for("login"))
-        except sqlite3.IntegrityError:
+        except DB_INTEGRITY_ERROR:
             flash("That email is already registered.", "danger")
     return render_template("register.html")
 
@@ -795,7 +1009,7 @@ def inject_notification_count():
                 user = db.execute("SELECT * FROM users WHERE id=?", (session["user_id"],)).fetchone()
                 if user:
                     return {"notif_count": len(notifications_for(db, user))}
-        except sqlite3.Error:
+        except DB_ERROR:
             pass
     return {"notif_count": 0}
 
@@ -862,7 +1076,7 @@ def admin_internships():
         interest = {r[0]: r[1] for r in db.execute(
             """SELECT internship_id, COUNT(DISTINCT user_id) FROM (
                  SELECT internship_id, user_id FROM saved
-                 UNION SELECT internship_id, user_id FROM applications)
+                 UNION SELECT internship_id, user_id FROM applications) x
                GROUP BY internship_id""")}
     everything = [{"item": r, "status": status_of(r["deadline"]),
                    "interest": interest.get(r["id"], 0)} for r in rows]
